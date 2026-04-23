@@ -1,6 +1,6 @@
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
+import { InsertUser, users, applications, leads, programs, subscriptions, userProfiles, savedApplications } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -89,4 +89,266 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-// TODO: add feature queries here as your schema grows.
+// ============================================
+// Applications
+// ============================================
+
+export async function createApplication(userId: number, programId: number, tier: 'basic' | 'priority' | 'concierge', amount: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.insert(applications).values({
+    userId,
+    programId,
+    tier,
+    amount: amount.toString() as any,
+    status: 'pending',
+    paymentStatus: 'pending',
+  });
+
+  return result;
+}
+
+export async function getUserApplications(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+
+  return await db.select().from(applications).where(eq(applications.userId, userId));
+}
+
+export async function getApplicationById(applicationId: number) {
+  const db = await getDb();
+  if (!db) return null;
+
+  const result = await db.select().from(applications).where(eq(applications.id, applicationId)).limit(1);
+  return result.length > 0 ? result[0] : null;
+}
+
+export async function updateApplicationStatus(applicationId: number, status: string, paymentStatus: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return await db.update(applications)
+    .set({ status: status as any, paymentStatus: paymentStatus as any })
+    .where(eq(applications.id, applicationId));
+}
+
+// ============================================
+// Programs/Countries
+// ============================================
+
+export async function getAllPrograms() {
+  const db = await getDb();
+  if (!db) return [];
+
+  return await db.select().from(programs);
+}
+
+export async function getProgramById(programId: number) {
+  const db = await getDb();
+  if (!db) return null;
+
+  const result = await db.select().from(programs).where(eq(programs.id, programId)).limit(1);
+  return result.length > 0 ? result[0] : null;
+}
+
+export async function createProgram(data: {
+  name: string;
+  country: string;
+  flag: string;
+  region: string;
+  description?: string;
+  grantMin?: number;
+  grantMax?: number;
+  grantCurrency?: string;
+  imageUrl?: string;
+  disneyNearby?: boolean;
+}) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return await db.insert(programs).values({
+    name: data.name,
+    country: data.country,
+    flag: data.flag,
+    region: data.region,
+    description: data.description,
+    grantMin: data.grantMin,
+    grantMax: data.grantMax,
+    grantCurrency: data.grantCurrency || 'USD',
+    imageUrl: data.imageUrl,
+    disneyNearby: data.disneyNearby || false,
+  });
+}
+
+// ============================================
+// Subscriptions
+// ============================================
+
+export async function getUserSubscription(userId: number) {
+  const db = await getDb();
+  if (!db) return null;
+
+  const result = await db.select().from(subscriptions).where(eq(subscriptions.userId, userId)).limit(1);
+  return result.length > 0 ? result[0] : null;
+}
+
+export async function createOrUpdateSubscription(userId: number, tier: 'free' | 'premium', stripeSubscriptionId?: string, monthlyPrice?: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const existing = await getUserSubscription(userId);
+
+  if (existing) {
+    return await db.update(subscriptions)
+      .set({
+        tier,
+        stripeSubscriptionId: stripeSubscriptionId || existing.stripeSubscriptionId,
+        monthlyPrice: monthlyPrice ? monthlyPrice.toString() as any : existing.monthlyPrice,
+        status: 'active',
+      })
+      .where(eq(subscriptions.userId, userId));
+  } else {
+    return await db.insert(subscriptions).values({
+      userId,
+      tier,
+      stripeSubscriptionId,
+      monthlyPrice: monthlyPrice ? monthlyPrice.toString() as any : undefined,
+      status: 'active',
+    });
+  }
+}
+
+// ============================================
+// Leads
+// ============================================
+
+export async function createLead(userId: number, email: string, data: {
+  name?: string;
+  phone?: string;
+  nationality?: string;
+  profession?: string;
+  income?: string;
+  interestedCountries?: string[];
+  applicationTier?: 'basic' | 'priority' | 'concierge';
+}) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return await db.insert(leads).values({
+    userId,
+    email,
+    name: data.name,
+    phone: data.phone,
+    nationality: data.nationality,
+    profession: data.profession,
+    income: data.income,
+    interestedCountries: data.interestedCountries || [],
+    applicationTier: data.applicationTier,
+    leadQuality: 'medium',
+  });
+}
+
+export async function updateLead(userId: number, data: Partial<{
+  applicationCount: number;
+  totalSpent: string;
+  leadQuality: 'high' | 'medium' | 'low';
+}>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return await db.update(leads)
+    .set(data)
+    .where(eq(leads.userId, userId));
+}
+
+export async function getAllLeads() {
+  const db = await getDb();
+  if (!db) return [];
+
+  return await db.select().from(leads);
+}
+
+export async function getLeadsByQuality(quality: 'high' | 'medium' | 'low') {
+  const db = await getDb();
+  if (!db) return [];
+
+  return await db.select().from(leads).where(eq(leads.leadQuality, quality));
+}
+
+export async function markLeadsAsExported(leadIds: number[]) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return await db.update(leads)
+    .set({ exported: true, exportedAt: new Date() })
+    .where(eq(leads.exported, false));
+}
+
+// ============================================
+// Saved Applications
+// ============================================
+
+export async function saveApplication(userId: number, programId: number, matchScore: number = 0) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return await db.insert(savedApplications).values({
+    userId,
+    programId,
+    matchScore,
+  });
+}
+
+export async function getUserSavedApplications(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+
+  return await db.select().from(savedApplications).where(eq(savedApplications.userId, userId));
+}
+
+export async function removeSavedApplication(userId: number, programId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return await db.delete(savedApplications)
+    .where(and(eq(savedApplications.userId, userId), eq(savedApplications.programId, programId)));
+}
+
+// ============================================
+// User Profiles
+// ============================================
+
+export async function getUserProfile(userId: number) {
+  const db = await getDb();
+  if (!db) return null;
+
+  const result = await db.select().from(userProfiles).where(eq(userProfiles.userId, userId)).limit(1);
+  return result.length > 0 ? result[0] : null;
+}
+
+export async function createOrUpdateUserProfile(userId: number, data: {
+  nationality?: string;
+  profession?: string;
+  experience?: number;
+  income?: string;
+  skills?: string[];
+  languages?: string[];
+  goals?: string;
+}) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const existing = await getUserProfile(userId);
+
+  if (existing) {
+    return await db.update(userProfiles)
+      .set(data)
+      .where(eq(userProfiles.userId, userId));
+  } else {
+    return await db.insert(userProfiles).values({
+      userId,
+      ...data,
+    });
+  }
+}
