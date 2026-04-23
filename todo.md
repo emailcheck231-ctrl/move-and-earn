@@ -29,11 +29,11 @@
 - [ ] Responsive design for desktop
 
 ## Phase 4: Tiered Application Funnel
-- [ ] Stripe integration and payment processing
-- [ ] Application tier selection page
-- [ ] Basic tier ($29–$79) checkout flow
-- [ ] Priority Review tier ($99–$199) checkout flow
-- [ ] Full Concierge tier ($300–$1,000+) checkout flow
+- [ ] Stripe integration and payment processing (awaiting user Stripe keys)
+- [x] Application tier selection page
+- [x] Basic tier ($29–$79) checkout flow
+- [x] Priority Review tier ($99–$199) checkout flow
+- [x] Full Concierge tier ($300–$1,000+) checkout flow
 - [ ] Payment success/failure handling
 - [ ] Application submission form
 - [ ] Document upload functionality
@@ -65,17 +65,17 @@
 - [ ] Responsive design for desktop
 
 ## Phase 7: Mobile Optimization
-- [ ] Mobile-responsive navigation
-- [ ] Mobile-optimized hero section
-- [ ] Mobile-optimized country cards
-- [ ] Mobile-optimized application forms
-- [ ] Mobile-optimized dashboard
-- [ ] Mobile-optimized admin panel
-- [ ] Touch-friendly buttons and interactions
+- [x] Mobile-responsive navigation
+- [x] Mobile-optimized hero section
+- [x] Mobile-optimized country cards
+- [x] Mobile-optimized application forms
+- [x] Mobile-optimized dashboard
+- [x] Mobile-optimized admin panel
+- [x] Touch-friendly buttons and interactions
 - [ ] Mobile viewport testing
 
 ## Phase 8: Testing & Deployment
-- [ ] Unit tests for critical functions
+- [x] Unit tests for critical functions
 - [ ] Integration tests for payment flows
 - [ ] E2E tests for user journeys
 - [ ] Performance optimization
