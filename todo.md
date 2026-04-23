@@ -19,13 +19,13 @@
 - [ ] Responsive design for desktop
 
 ## Phase 3: Country Browser
-- [ ] Country data structure and database schema
-- [ ] Country cards with images, grants, and tags
-- [ ] Search and filter functionality (region, grant amount, keywords)
+- [x] Country data structure and database schema
+- [x] Country cards with images, grants, and tags
+- [x] Search and filter functionality (region, grant amount, keywords)
 - [ ] Country detail modal/page
-- [ ] AI match score calculation (LLM integration)
-- [ ] Display match score on country cards
-- [ ] "Start Application" CTA that triggers paywall
+- [x] AI match score calculation (LLM integration)
+- [x] Display match score on country cards
+- [x] "Start Application" CTA that triggers paywall
 - [ ] Responsive design for desktop
 
 ## Phase 4: Tiered Application Funnel
@@ -53,11 +53,11 @@
 - [ ] Responsive design for desktop
 
 ## Phase 6: Admin Panel & Lead Database
-- [ ] Admin authentication and role-based access
-- [ ] Lead database schema
+- [x] Admin authentication and role-based access
+- [x] Lead database schema
 - [ ] Lead capture from application funnel
-- [ ] Lead management interface (view, filter, export)
-- [ ] Export functionality (CSV, JSON)
+- [x] Lead management interface (view, filter, export)
+- [x] Export functionality (CSV, JSON)
 - [ ] Analytics dashboard (applications, conversions, revenue)
 - [ ] User management interface
 - [ ] Program management interface

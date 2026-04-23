@@ -141,6 +141,81 @@ export const appRouter = router({
       }),
   }),
 
+  // Match Scoring
+  matching: router({
+    calculateScore: protectedProcedure
+      .input(z.object({
+        programId: z.number(),
+      }))
+      .query(async ({ input, ctx }) => {
+        const { calculateMatchScore } = await import('./matchScoring');
+        const userProfile = await db.getUserProfile(ctx.user.id);
+        const program = await db.getProgramById(input.programId);
+
+        if (!userProfile || !program) {
+          throw new Error("User profile or program not found");
+        }
+
+        // Normalize profile
+        const profile = {
+          nationality: userProfile.nationality ?? undefined,
+          profession: userProfile.profession ?? undefined,
+          experience: userProfile.experience ?? undefined,
+          income: userProfile.income ?? undefined,
+          skills: userProfile.skills ?? undefined,
+          languages: userProfile.languages ?? undefined,
+          goals: userProfile.goals ?? undefined,
+        };
+
+        // Normalize program
+        const normalizedProgram = {
+          id: program.id,
+          name: program.name,
+          country: program.country,
+          description: program.description ?? undefined,
+          eligibilityTags: program.eligibilityTags ?? undefined,
+        };
+
+        return await calculateMatchScore(profile, normalizedProgram);
+      }),
+
+    getTopMatches: protectedProcedure
+      .input(z.object({
+        topN: z.number().default(5),
+      }))
+      .query(async ({ input, ctx }) => {
+        const { getTopMatches } = await import('./matchScoring');
+        const userProfile = await db.getUserProfile(ctx.user.id);
+        const programs = await db.getAllPrograms();
+
+        if (!userProfile) {
+          throw new Error("User profile not found");
+        }
+
+        // Normalize profile
+        const profile = {
+          nationality: userProfile.nationality ?? undefined,
+          profession: userProfile.profession ?? undefined,
+          experience: userProfile.experience ?? undefined,
+          income: userProfile.income ?? undefined,
+          skills: userProfile.skills ?? undefined,
+          languages: userProfile.languages ?? undefined,
+          goals: userProfile.goals ?? undefined,
+        };
+
+        // Normalize programs
+        const normalizedPrograms = programs.map(p => ({
+          id: p.id,
+          name: p.name,
+          country: p.country,
+          description: p.description ?? undefined,
+          eligibilityTags: p.eligibilityTags ?? undefined,
+        }));
+
+        return await getTopMatches(profile, normalizedPrograms, input.topN);
+      }),
+  }),
+
   // Leads (Admin only)
   leads: router({
     list: protectedProcedure.query(async ({ ctx }) => {
